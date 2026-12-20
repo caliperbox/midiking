@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>MIDI King — Chord Detector, ChordPro &amp; MIDI Roll</title>
+<meta name="description" content="MIDI King (midiking.pages.dev): low-latency chord detection, ChordPro practice, and cinematic MIDI Roll recorder with MP4 video export.">
+<meta name="theme-color" content="#141412">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar">
+    <div class="brand"><span class="brand-mark" aria-hidden="true"></span><span class="brand-name">MIDI KING</span></div>
+    <nav class="mode-switch" role="tablist" aria-label="Mode">
+      <button id="modeMonitorBtn" class="mode-tab active" role="tab" aria-selected="true" type="button">Monitor</button>
+      <button id="modePracticeBtn" class="mode-tab" role="tab" aria-selected="false" type="button">ChordPro</button>
+      <button id="modeRollBtn" class="mode-tab mode-tab-locked" role="tab" aria-selected="false" aria-disabled="true" disabled type="button" title="Connect a MIDI device to unlock MIDI Roll">MIDI Roll</button>
+    </nav>
+    <div class="topbar-actions">
+      <button id="complexityToggleBtn" class="hw-btn hw-btn-compact" type="button" title="Toggle Base / Advanced chords (V)">
+        <span class="hw-label-dim">VOC</span><span id="complexityLabel" class="hw-label-val">ADV</span>
+      </button>
+      <button id="audioPreviewBtn" class="hw-btn hw-btn-icon" type="button" title="Play chord preview (P)" aria-label="Play chord preview">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+      <button id="settingsBtn" class="hw-btn hw-btn-icon" type="button" title="Settings" aria-label="Open settings">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="var(--bg-panel)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--bg-panel)"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="var(--bg-panel)"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <div class="signal-strip" role="status" aria-live="polite">
+    <div class="signal-left">
+      <span id="signalLed" class="signal-led" data-state="idle"></span>
+      <span id="signalSourceText" class="signal-source mono">STANDBY</span>
+      <span class="signal-sep">/</span>
+      <span id="signalDetailText" class="signal-detail mono">Checking MIDI...</span>
+    </div>
+    <div class="signal-right">
+      <div class="meter-track" title="Input level"><div id="levelMeterFill" class="meter-fill"></div></div>
+      <button id="inputActionBtn" class="hw-btn hw-btn-accent" type="button">Enable Mic</button>
+    </div>
+  </div>
+
+  <main class="stage">
+    <section class="panel chord-panel" id="chordPanel">
+      <div id="practiceHeader" class="practice-header hidden">
+        <div class="practice-song-meta">
+          <button id="openSongsBtn" class="song-picker-btn" type="button" title="Saved songs">
+            <span id="activeSongTitle" class="song-picker-title">No Song</span>
+            <span id="activeSongProgress" class="song-picker-prog mono">0/0</span>
+            <span aria-hidden="true">▾</span>
+          </button>
+          <button id="openImportBtn" class="hw-btn hw-btn-compact" type="button">Import</button>
+        </div>
+        <div class="diagram-seg karaoke-mode-seg" role="group" aria-label="ChordPro mode">
+            <button id="cpSubPracticeBtn" class="seg-btn active" type="button" title="Play chords on MIDI/Mic to advance">Practice</button>
+            <button id="cpSubKaraokeBtn" class="seg-btn" type="button" title="Tap the screen on chord changes to play chords">Karaoke</button>
+          </div>
+          <div class="practice-controls">
+          <button id="transposeDownBtn" class="hw-btn hw-btn-xs mono" type="button" title="Transpose -1">−1</button>
+          <span id="songKeyBadge" class="key-readout mono">0</span>
+          <button id="transposeUpBtn" class="hw-btn hw-btn-xs mono" type="button" title="Transpose +1">+1</button>
+          <button id="prevChordBtn" class="hw-btn hw-btn-xs" type="button" title="Previous (←)">‹</button>
+          <button id="nextChordBtn" class="hw-btn hw-btn-xs" type="button" title="Next (→)">›</button>
+          <button id="restartSongBtn" class="hw-btn hw-btn-xs" type="button" title="Restart (R)">↺</button>
+        </div>
+      </div>
+
+      <div id="practiceTape" class="practice-tape hidden" aria-label="Chord sequence"></div>
+      <div id="karaokeBar" class="karaoke-bar hidden">
+        <div class="karaoke-row">
+          <div class="karaoke-field">
+            <label for="karInstrument">Sound</label>
+            <select id="karInstrument" class="roll-select">
+              <option value="epiano">Electric Piano</option>
+              <option value="piano">Acoustic Piano</option>
+              <option value="guitar">Acoustic Guitar</option>
+              <option value="pad">Warm Pad</option>
+              <option value="organ">Organ</option>
+              <option value="pluck">Nylon Pluck</option>
+            </select>
+          </div>
+          <div class="karaoke-field">
+            <label for="karHitMode">Hit</label>
+            <select id="karHitMode" class="roll-select">
+              <option value="sustain">Sustain (Ring)</option>
+              <option value="hold">Hold (Press &amp; release)</option>
+              <option value="latch">Latch (Stay on)</option>
+              <option value="staccato">Staccato (Short)</option>
+            </select>
+          </div>
+          <div class="karaoke-field">
+            <label for="karStrum">Strum</label>
+            <select id="karStrum" class="roll-select">
+              <option value="block">Block</option>
+              <option value="soft">Soft Roll</option>
+              <option value="guitar">Guitar Strum</option>
+              <option value="arp">Arpeggio Up</option>
+            </select>
+          </div>
+          <div class="karaoke-actions">
+            <button id="karMoreBtn" class="hw-btn hw-btn-xs mono" type="button" title="More hit &amp; tone settings">Tone</button>
+            <button id="karStopBtn" class="hw-btn hw-btn-xs mono" type="button" title="Mute / release ringing chord (S)">Stop</button>
+          </div>
+        </div>
+        <div id="karTonePanel" class="karaoke-tone-panel hidden">
+          <div class="kar-grid">
+            <div class="vfx-field"><div class="set-label-line"><label for="karDecay">Decay / Ring</label><span id="valKarDecay" class="mono">2.2s</span></div><input id="karDecay" type="range" min="0.4" max="6.0" step="0.1" value="2.2"></div>
+            <div class="vfx-field"><div class="set-label-line"><label for="karRelease">Release Fade</label><span id="valKarRelease" class="mono">0.32s</span></div><input id="karRelease" type="range" min="0.05" max="1.8" step="0.05" value="0.32"></div>
+            <div class="vfx-field"><div class="set-label-line"><label for="karAttack">Attack</label><span id="valKarAttack" class="mono">15ms</span></div><input id="karAttack" type="range" min="0.005" max="0.4" step="0.005" value="0.015"></div>
+            <div class="vfx-field"><div class="set-label-line"><label for="karVolume">Volume</label><span id="valKarVolume" class="mono">78%</span></div><input id="karVolume" type="range" min="0.15" max="1.0" step="0.05" value="0.78"></div>
+            <div class="vfx-field"><div class="set-label-line"><label for="karReverb">Room Shimmer</label><span id="valKarReverb" class="mono">28%</span></div><input id="karReverb" type="range" min="0" max="0.85" step="0.05" value="0.28"></div>
+            <div class="vfx-field">
+              <label for="karOctave">Octave</label>
+              <select id="karOctave" class="roll-select-full" style="height:28px;font-size:12px">
+                <option value="-1">−1 (Lower)</option>
+                <option value="0" selected>0 (Standard)</option>
+                <option value="1">+1 (Bright)</option>
+              </select>
+            </div>
+            <label class="vfx-chk"><input id="karCutPrev" type="checkbox" class="toggle" checked><span>Cut previous chord on change</span></label>
+          </div>
+        </div>
+      </div>
+      <div id="matchBarTrack" class="match-bar-track hidden"><div id="matchBarFill" class="match-bar-fill"></div></div>
+
+      <div class="chord-readout-wrap">
+        <div class="readout-meta-row">
+          <span id="readoutKicker" class="readout-kicker mono">DETECTED</span>
+          <span id="confidenceReadout" class="mono muted-readout"></span>
+        </div>
+        <div id="primaryChordDisplay" class="chord-display empty" aria-live="assertive" aria-atomic="true">
+          <span id="chordRootText" class="chord-root">—</span><span id="chordQualityText" class="chord-quality"></span><span id="chordSlashText" class="chord-slash"></span>
+        </div>
+        <div id="lyricLineDisplay" class="lyric-line hidden"></div>
+        <div id="karaokeCueRow" class="karaoke-cue-row hidden">
+          <span id="karaokeHintText" class="mono karaoke-hint">TAP SCREEN ON CHORD CHANGE</span>
+          <span id="karaokeNextPill" class="mono karaoke-next"></span>
+        </div>
+        <div id="practiceMatchRow" class="practice-match-row hidden">
+          <span class="match-you-label mono">PLAYING</span>
+          <span id="practiceLiveChord" class="practice-live-chord mono">—</span>
+          <span id="practiceToneCompare" class="practice-tone-compare mono"></span>
+        </div>
+        <div id="songCompletePanel" class="complete-banner hidden">
+          <div class="complete-head"><span class="complete-title">Song Complete</span><span id="completeStats" class="complete-stats mono"></span></div>
+          <div class="complete-actions">
+            <button id="completeReplayBtn" class="hw-btn hw-btn-accent" type="button">Replay</button>
+            <button id="completeUpKeyBtn" class="hw-btn" type="button">Key +1</button>
+          </div>
+        </div>
+        <div class="chord-detail-row">
+          <div id="chordNotesList" class="tone-chips mono"></div>
+          <div id="alternateChords" class="alt-chords mono"></div>
+        </div>
+        <div id="monitorHistoryRow" class="history-row mono"></div>
+      </div>
+
+      <div class="chroma-section">
+        <canvas id="chromaCanvas" class="chroma-canvas" width="600" height="72"></canvas>
+        <div class="chroma-meta mono">
+          <span id="bassReadout">BASS —</span>
+          <span id="voicingSummary">READY</span>
+          <span id="latencyReadout">A4 440Hz</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel diagram-panel" id="diagramPanel">
+      <div class="diagram-bar">
+        <div class="diagram-seg" role="group" aria-label="Voicing diagram">
+          <button class="seg-btn active" data-diagram="piano" type="button">Piano</button>
+          <button class="seg-btn" data-diagram="guitar" type="button">Guitar</button>
+          <button class="seg-btn" data-diagram="both" type="button">Both</button>
+          <button class="seg-btn" data-diagram="off" type="button">Off</button>
+        </div>
+        <div class="diagram-bar-right">
+          <button id="voicingCycleBtn" class="hw-btn hw-btn-xs mono hidden" type="button" title="Alternate guitar voicing">V1/1</button>
+          <button id="clearManualBtn" class="hw-btn hw-btn-xs mono hidden" type="button">Clear</button>
+          <button id="diagramLegendBtn" class="hw-btn hw-btn-xs mono" type="button">NOTES</button>
+        </div>
+      </div>
+      <div class="diagrams-container">
+        <div id="pianoDiagramBox" class="diagram-box">
+          <div class="diagram-subhead mono"><span>PIANO VOICING</span><span id="pianoRangeLabel"></span></div>
+          <div id="pianoSvgMount" class="svg-mount piano-mount"></div>
+        </div>
+        <div id="guitarDiagramBox" class="diagram-box hidden">
+          <div class="diagram-subhead mono"><span id="guitarTuningLabel">GUITAR · EADGBE</span><span id="guitarPosLabel"></span></div>
+          <div id="guitarSvgMount" class="svg-mount guitar-mount"></div>
+        </div>
+        <div id="diagramOffPlaceholder" class="diagram-off hidden mono">DIAGRAMS HIDDEN</div>
+      </div>
+    </section>
+    <!-- MIDI Roll Workspace (MIDI-only) -->
+    <section class="roll-stage hidden" id="rollStage" aria-label="MIDI Roll visualizer and recorder">
+      <div class="roll-canvas-wrap">
+        <canvas id="rollCanvas" class="roll-canvas"></canvas>
+        <div class="roll-hud">
+          <div class="roll-hud-left">
+            <span id="rollStateBadge" class="roll-badge mono" data-state="live">LIVE · FLOATING</span>
+            <span id="rollRecTimer" class="roll-rec-timer mono hidden">00:00.0</span>
+          </div>
+          <div class="roll-hud-center">
+            <span id="rollChordReadout" class="roll-chord-readout">—</span>
+          </div>
+          <div class="roll-hud-right mono">
+            <span id="rollPedalBadge" class="roll-pedal hidden">SUS</span>
+            <span id="rollActiveCount">0 NOTES</span>
+          </div>
+        </div>
+        <div id="rollEmptyNotice" class="roll-notice hidden">
+          <span class="mono">MIDI DEVICE DISCONNECTED — RECONNECT TO RECORD LIVE</span>
+        </div>
+      </div>
+
+      <div class="roll-deck">
+        <div class="roll-deck-row">
+          <div class="roll-transport">
+            <button id="rollRecBtn" class="hw-btn roll-rec-btn" type="button" title="Record MIDI (Space)"><span class="rec-dot"></span><span>Rec</span></button>
+            <button id="rollPlayBtn" class="hw-btn" type="button" disabled title="Play / Pause recording">▶ Play</button>
+            <button id="rollRestartBtn" class="hw-btn hw-btn-xs" type="button" disabled title="Restart playback">↺</button>
+            <button id="rollLiveBtn" class="hw-btn hw-btn-xs mono hidden" type="button" title="Return to live input">LIVE</button>
+          </div>
+
+          <div class="roll-scrubber-wrap">
+            <span id="rollTimeCur" class="mono roll-time">00:00.0</span>
+            <input id="rollScrub" type="range" min="0" max="1000" value="0" disabled aria-label="Playback position">
+            <span id="rollTimeTot" class="mono roll-time">00:00.0</span>
+          </div>
+
+          <div class="roll-actions">
+            <div class="diagram-seg roll-view-seg" role="group" aria-label="Note direction">
+              <button id="rollViewFloatBtn" class="seg-btn active" type="button" data-dir="floating" title="Floating notes (rising from keys)">Float</button>
+              <button id="rollViewFallBtn" class="seg-btn" type="button" data-dir="falling" disabled title="Falling notes (playback &amp; export)">Fall</button>
+            </div>
+            <select id="rollSpeedSel" class="roll-select mono" title="Playback speed">
+              <option value="0.5">0.5×</option>
+              <option value="0.75">0.75×</option>
+              <option value="1" selected>1×</option>
+              <option value="1.25">1.25×</option>
+              <option value="1.5">1.5×</option>
+            </select>
+            <button id="rollAudioBtn" class="hw-btn hw-btn-xs hw-btn-active mono" type="button" title="Synthesizer audio playback">SND</button>
+            <button id="rollVfxToggleBtn" class="hw-btn hw-btn-xs mono" type="button" title="Customize VFX">VFX</button>
+            <button id="rollMidBtn" class="hw-btn hw-btn-xs mono" type="button" disabled title="Download raw .mid file">.MID</button>
+            <button id="rollExportBtn" class="hw-btn hw-btn-accent hw-btn-xs" type="button" disabled>Export MP4</button>
+          </div>
+        </div>
+
+        <div id="rollTakesRow" class="roll-takes-row hidden">
+          <span class="mono roll-takes-label">TAKES</span>
+          <div id="rollTakesList" class="roll-takes-list"></div>
+        </div>
+
+        <div id="rollVfxPanel" class="roll-vfx-panel hidden">
+          <div class="vfx-grid">
+            <div class="vfx-field">
+              <label for="vfxPalette">Palette</label>
+              <select id="vfxPalette">
+                <option value="amber">Amber Ember</option>
+                <option value="phosphor">Phosphor Mint</option>
+                <option value="gold">Ivory Gold</option>
+                <option value="tungsten">Tungsten Film</option>
+                <option value="ruby">Ruby Tape</option>
+                <option value="velocity">Velocity Dynamic</option>
+              </select>
+            </div>
+            <div class="vfx-field">
+              <label for="vfxParticles">Particles</label>
+              <select id="vfxParticles">
+                <option value="sparks">Sparks</option>
+                <option value="comet">Comet Streaks</option>
+                <option value="dust">Luminous Dust</option>
+                <option value="rings">Impact Rings</option>
+                <option value="clean">Clean (None)</option>
+              </select>
+            </div>
+            <div class="vfx-field">
+              <label for="vfxKeyRange">Keyboard</label>
+              <select id="vfxKeyRange">
+                <option value="88">88 Keys (A0–C8)</option>
+                <option value="76">76 Keys (E1–G7)</option>
+                <option value="61">61 Keys (C2–C7)</option>
+                <option value="49">49 Keys (C2–C6)</option>
+              </select>
+            </div>
+            <div class="vfx-field">
+              <div class="set-label-line"><label for="vfxSpeed">Note Speed</label><span id="valVfxSpeed" class="mono">230</span></div>
+              <input id="vfxSpeed" type="range" min="110" max="440" step="10" value="230">
+            </div>
+            <div class="vfx-field">
+              <div class="set-label-line"><label for="vfxGlow">Glow &amp; Burst</label><span id="valVfxGlow" class="mono">100%</span></div>
+              <input id="vfxGlow" type="range" min="0" max="150" step="5" value="100">
+            </div>
+            <div class="vfx-field">
+              <div class="set-label-line"><label for="vfxTrail">Trail Fade</label><span id="valVfxTrail" class="mono">35%</span></div>
+              <input id="vfxTrail" type="range" min="0" max="85" step="5" value="35">
+            </div>
+            <div class="vfx-field">
+              <div class="set-label-line"><label for="vfxPadding">Bar Gap</label><span id="valVfxPadding" class="mono">1.5px</span></div>
+              <input id="vfxPadding" type="range" min="0" max="4" step="0.5" value="1.5">
+            </div>
+            <div class="vfx-toggles">
+              <label class="vfx-chk"><input id="vfxKeyLight" type="checkbox" class="toggle" checked><span>Key Glow</span></label>
+              <label class="vfx-chk"><input id="vfxGrid" type="checkbox" class="toggle" checked><span>Grid</span></label>
+              <label class="vfx-chk"><input id="vfxLabels" type="checkbox" class="toggle" checked><span>Labels</span></label>
+              <label class="vfx-chk"><input id="vfxSustainLine" type="checkbox" class="toggle" checked><span>Sustain</span></label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="hint-bar mono">
+    <span>Tap piano keys to audition chords without MIDI/Mic</span>
+    <span>P Audio · V Vocab · 1/2 Mode · ←/→ Step · R Restart</span>
+  </footer>
+</div>
+
+<div id="settingsBackdrop" class="drawer-backdrop hidden"></div>
+<aside id="settingsDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div class="drawer-head">
+    <h2 id="settingsTitle">Settings</h2>
+    <div class="drawer-head-actions">
+      <button id="resetSettingsBtn" class="hw-btn hw-btn-xs mono" type="button">Reset</button>
+      <button id="closeSettingsBtn" class="hw-btn hw-btn-icon" type="button" aria-label="Close">×</button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    <fieldset class="set-group">
+      <legend>Input &amp; Signal</legend>
+      <div class="set-row"><label for="setInputPriority">Input Priority</label><select id="setInputPriority"><option value="auto">Auto (MIDI first)</option><option value="midi">MIDI only</option><option value="mic">Microphone only</option></select></div>
+      <div class="set-row"><label for="setMidiDevice">MIDI Device</label><select id="setMidiDevice"><option value="all">All connected</option></select></div>
+      <div class="set-row"><label for="setMidiChannel">MIDI Channel</label><select id="setMidiChannel"><option value="0">All (1–16)</option></select></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setVelocityFloor">MIDI Velocity Floor</label><span id="valVelocityFloor" class="mono">10</span></div><input id="setVelocityFloor" type="range" min="1" max="60" value="10"></div>
+      <div class="set-row"><label for="setSustainPedal">Sustain Pedal (CC64)</label><input id="setSustainPedal" type="checkbox" class="toggle" checked></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setMidiReleaseMs">MIDI Hold Window</label><span id="valMidiReleaseMs" class="mono">120 ms</span></div><input id="setMidiReleaseMs" type="range" min="0" max="450" step="15" value="120"></div>
+      <div class="set-row"><label for="setMicDevice">Microphone</label><select id="setMicDevice"><option value="">System default</option></select></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setMicGain">Mic Sensitivity</label><span id="valMicGain" class="mono">1.0×</span></div><input id="setMicGain" type="range" min="0.4" max="3" step="0.1" value="1"></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setNoiseGate">Noise Gate</label><span id="valNoiseGate" class="mono">-52 dB</span></div><input id="setNoiseGate" type="range" min="-78" max="-24" value="-52"></div>
+      <div class="set-row"><label for="setFftSize">FFT Window</label><select id="setFftSize"><option value="4096">4096 — Fastest</option><option value="8192">8192 — Balanced</option><option value="16384">16384 — Deep Bass</option></select></div>
+    </fieldset>
+    <fieldset class="set-group">
+      <legend>Chord Engine</legend>
+      <div class="set-row"><label for="setVocabulary">Vocabulary</label><select id="setVocabulary"><option value="advanced">Advanced (9/11/13/Slash)</option><option value="base">Base (Triad/7/Sus)</option></select></div>
+      <div class="set-row"><label for="setEnharmonic">Spelling</label><select id="setEnharmonic"><option value="auto">Auto</option><option value="sharps">Sharps (#)</option><option value="flats">Flats (♭)</option></select></div>
+      <div class="set-row"><label for="setMelodyFilter">Melody Filter</label><select id="setMelodyFilter"><option value="low">Low — Fast changes</option><option value="balanced">Balanced — Improv</option><option value="strict">Strict — Hold steady</option></select></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setSmoothing">Stability</label><span id="valSmoothing" class="mono">85 ms</span></div><input id="setSmoothing" type="range" min="15" max="280" step="5" value="85"></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setHysteresis">Switch Threshold</label><span id="valHysteresis" class="mono">0.12</span></div><input id="setHysteresis" type="range" min="0.02" max="0.35" step="0.01" value="0.12"></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setBassWeight">Slash Bass Weight</label><span id="valBassWeight" class="mono">1.0×</span></div><input id="setBassWeight" type="range" min="0.5" max="1.8" step="0.1" value="1"></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setRefPitch">Reference A4</label><span id="valRefPitch" class="mono">440 Hz</span></div><input id="setRefPitch" type="range" min="432" max="446" value="440"></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setTranspose">Input Transpose / Capo</label><span id="valTranspose" class="mono">0 st</span></div><input id="setTranspose" type="range" min="-12" max="12" value="0"></div>
+      <div class="set-row"><label for="setRootless">Allow Rootless Voicings</label><input id="setRootless" type="checkbox" class="toggle" checked></div>
+    </fieldset>
+    <fieldset class="set-group">
+      <legend>Display &amp; Voicings</legend>
+      <div class="set-row"><label for="setTheme">Theme</label><select id="setTheme"><option value="dark">Rack Dark</option><option value="light">Studio Paper</option></select></div>
+      <div class="set-row"><label for="setDiagramLabels">Diagram Labels</label><select id="setDiagramLabels"><option value="notes">Notes</option><option value="intervals">Intervals</option><option value="both">Both</option><option value="none">Clean</option></select></div>
+      <div class="set-row"><label for="setGuitarOrientation">Guitar Layout</label><select id="setGuitarOrientation"><option value="auto">Auto</option><option value="vertical">Vertical Box</option><option value="horizontal">Horizontal Neck</option></select></div>
+      <div class="set-row"><label for="setGuitarTuning">Guitar Tuning</label><select id="setGuitarTuning"><option value="standard">Standard (EADGBE)</option><option value="dropD">Drop D (DADGBE)</option><option value="eb">Eb Standard</option></select></div>
+      <div class="set-row"><label for="setLeftHanded">Left-Handed Guitar</label><input id="setLeftHanded" type="checkbox" class="toggle"></div>
+      <div class="set-row"><label for="setMatchChime">Match Chime</label><input id="setMatchChime" type="checkbox" class="toggle" checked></div>
+      <div class="set-row"><label for="setKeyClickAudio">Audio on Key Tap</label><input id="setKeyClickAudio" type="checkbox" class="toggle" checked></div>
+    </fieldset>
+    <fieldset class="set-group">
+      <legend>Practice Rules</legend>
+      <div class="set-row"><label for="setMatchMode">Match Mode</label><select id="setMatchMode"><option value="smart">Smart (Extensions OK)</option><option value="exact">Exact (Quality + Bass)</option><option value="root">Root + Triad</option></select></div>
+      <div class="set-row set-row-slider"><div class="set-label-line"><label for="setHoldMs">Confirm Hold Time</label><span id="valHoldMs" class="mono">110 ms</span></div><input id="setHoldMs" type="range" min="0" max="500" step="10" value="110"></div>
+      <div class="set-row"><label for="setIgnoreSlash">Ignore Slash Bass</label><input id="setIgnoreSlash" type="checkbox" class="toggle"></div>
+      <div class="set-row"><label for="setLoopSong">Loop Song</label><input id="setLoopSong" type="checkbox" class="toggle"></div>
+    </fieldset>
+  </div>
+</aside>
+
+<div id="songsBackdrop" class="drawer-backdrop hidden"></div>
+<aside id="songsDrawer" class="drawer hidden" role="dialog" aria-modal="true" aria-labelledby="songsTitle">
+  <div class="drawer-head">
+    <h2 id="songsTitle">Saved Songs</h2>
+    <div class="drawer-head-actions">
+      <button id="songsNewBtn" class="hw-btn hw-btn-accent hw-btn-xs" type="button">+ Import</button>
+      <button id="closeSongsBtn" class="hw-btn hw-btn-icon" type="button" aria-label="Close">×</button>
+    </div>
+  </div>
+  <div id="songsList" class="drawer-body songs-list"></div>
+</aside>
+
+<div id="importBackdrop" class="modal-backdrop hidden"></div>
+<div id="importModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="importTitle">
+  <div class="drawer-head">
+    <h2 id="importTitle">Import ChordPro / Chord Sheet</h2>
+    <button id="closeImportBtn" class="hw-btn hw-btn-icon" type="button" aria-label="Close">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-row-grid">
+      <div class="form-field"><label for="importSongTitle">Title</label><input id="importSongTitle" type="text" placeholder="Song title"></div>
+      <div class="form-field"><label for="importSongArtist">Artist (optional)</label><input id="importSongArtist" type="text" placeholder="Artist"></div>
+    </div>
+    <div class="form-field">
+      <div class="label-with-file">
+        <label for="importSongBody">ChordPro, Chord-over-Lyrics, or Chord Sequence</label>
+        <label class="hw-btn hw-btn-xs file-btn">Load File<input id="importFileInput" type="file" accept=".cho,.chordpro,.chopro,.pro,.txt,.crd" hidden></label>
+      </div>
+      <textarea id="importSongBody" class="mono" rows="8" spellcheck="false" placeholder="C    F     G/F     Em&#10;Kuberjuang Sampai Akhirnya&#10;A       Dm     G       C&#10;Kau Dapati Aku Tetap Setia"></textarea>
+    </div>
+    <div class="import-preview mono"><span class="preview-label">DETECTED SEQUENCE</span><div id="importPreviewTokens" class="preview-tokens">—</div></div>
+    <div class="modal-footer">
+      <button id="cancelImportBtn" class="hw-btn" type="button">Cancel</button>
+      <button id="saveImportBtn" class="hw-btn hw-btn-accent" type="button">Save &amp; Practice</button>
+    </div>
+  </div>
+</div>
+
+<script src="chord-engine.js"></script>
+<script src="audio-midi.js"></script>
+<script src="voicings.js"></script>
+<script src="chordpro.js"></script>
+<!-- Export MP4 Modal -->
+<div id="exportBackdrop" class="modal-backdrop hidden"></div>
+<div id="exportModal" class="modal hidden" role="dialog" aria-modal="true" aria-labelledby="exportTitle">
+  <div class="drawer-head">
+    <h2 id="exportTitle">Export Video</h2>
+    <button id="closeExportBtn" class="hw-btn hw-btn-icon" type="button" aria-label="Close">×</button>
+  </div>
+  <div class="modal-body">
+    <div class="form-row-grid">
+      <div class="form-field">
+        <label for="expMode">Note Style</label>
+        <select id="expMode" class="roll-select-full">
+          <option value="floating">Floating Notes (Rising from keys)</option>
+          <option value="falling">Falling Notes (Rhythm game)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="expRes">Resolution</label>
+        <select id="expRes" class="roll-select-full">
+          <option value="1280x720">1280 × 720 (HD 16:9)</option>
+          <option value="1920x1080">1920 × 1080 (Full HD 16:9)</option>
+          <option value="1080x1920">1080 × 1920 (Vertical 9:16)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="expFps">Frame Rate</label>
+        <select id="expFps" class="roll-select-full">
+          <option value="60" selected>60 fps (Ultra smooth)</option>
+          <option value="30">30 fps (Smaller file)</option>
+        </select>
+      </div>
+      <div class="form-field">
+        <label for="expFormatInfo">Output Format</label>
+        <div id="expFormatInfo" class="exp-info-box mono">Checking codec...</div>
+      </div>
+    </div>
+    <div class="exp-checks">
+      <label class="vfx-chk"><input id="expAudio" type="checkbox" class="toggle" checked><span>Include synthesized piano audio</span></label>
+      <label class="vfx-chk"><input id="expWatermark" type="checkbox" class="toggle" checked><span>Show subtle midiking.pages.dev mark</span></label>
+      <label class="vfx-chk"><input id="expChordHud" type="checkbox" class="toggle" checked><span>Show live chord readout</span></label>
+    </div>
+    <div id="expProgressWrap" class="exp-prog-wrap hidden">
+      <div class="exp-prog-top mono"><span id="expStatusText">Rendering...</span><span id="expPctText">0%</span></div>
+      <div class="exp-prog-track"><div id="expProgFill" class="exp-prog-fill"></div></div>
+    </div>
+    <div class="modal-footer">
+      <button id="expDownloadAgainBtn" class="hw-btn hidden" type="button">Download Again</button>
+      <button id="cancelExportBtn" class="hw-btn" type="button">Close</button>
+      <button id="startExportBtn" class="hw-btn hw-btn-accent" type="button">Render &amp; Download</button>
+    </div>
+  </div>
+</div>
+
+<script src="karaoke-synth.js"></script>
+<script src="midi-roll.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
