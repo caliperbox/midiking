@@ -6,6 +6,14 @@
 <title>MIDI King — Chord Detector, ChordPro &amp; MIDI Roll</title>
 <meta name="description" content="MIDI King (midiking.pages.dev): low-latency chord detection, ChordPro practice, and cinematic MIDI Roll recorder with MP4 video export.">
 <meta name="theme-color" content="#141412">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="MIDI King">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/svg+xml" href="icon.svg">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
@@ -27,6 +35,7 @@
       <button id="audioPreviewBtn" class="hw-btn hw-btn-icon" type="button" title="Play chord preview (P)" aria-label="Play chord preview">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
       </button>
+      <button id="installAppBtn" class="hw-btn hw-btn-compact hw-btn-accent hidden" type="button" title="Install MIDI King app">Install</button>
       <button id="settingsBtn" class="hw-btn hw-btn-icon" type="button" title="Settings" aria-label="Open settings">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><line x1="4" y1="6" x2="20" y2="6"/><circle cx="9" cy="6" r="2" fill="var(--bg-panel)"/><line x1="4" y1="12" x2="20" y2="12"/><circle cx="15" cy="12" r="2" fill="var(--bg-panel)"/><line x1="4" y1="18" x2="20" y2="18"/><circle cx="10" cy="18" r="2" fill="var(--bg-panel)"/></svg>
       </button>
@@ -370,6 +379,15 @@
       <div class="set-row"><label for="setKeyClickAudio">Audio on Key Tap</label><input id="setKeyClickAudio" type="checkbox" class="toggle" checked></div>
     </fieldset>
     <fieldset class="set-group">
+      <legend>App &amp; Fullscreen</legend>
+      <div class="set-row"><label for="setAutoFullscreen">Auto Fullscreen on Interact</label><input id="setAutoFullscreen" type="checkbox" class="toggle" checked></div>
+      <div class="set-row"><label>App Status</label><span id="appPwaStatus" class="mono muted-readout">Checking...</span></div>
+      <div class="set-row">
+        <button id="settingsInstallBtn" class="hw-btn hw-btn-xs hw-btn-accent hidden" type="button">Install App</button>
+        <button id="checkUpdateBtn" class="hw-btn hw-btn-xs mono" type="button">Check Update</button>
+      </div>
+    </fieldset>
+    <fieldset class="set-group">
       <legend>Practice Rules</legend>
       <div class="set-row"><label for="setMatchMode">Match Mode</label><select id="setMatchMode"><option value="smart">Smart (Extensions OK)</option><option value="exact">Exact (Quality + Bass)</option><option value="root">Root + Triad</option></select></div>
       <div class="set-row set-row-slider"><div class="set-label-line"><label for="setHoldMs">Confirm Hold Time</label><span id="valHoldMs" class="mono">110 ms</span></div><input id="setHoldMs" type="range" min="0" max="500" step="10" value="110"></div>
@@ -417,6 +435,10 @@
   </div>
 </div>
 
+<div id="appUpdateToast" class="update-toast hidden mono" role="status" aria-live="polite">
+  <span id="appUpdateText">New version ready</span>
+  <button id="appUpdateReloadBtn" class="hw-btn hw-btn-xs hw-btn-accent" type="button">Update</button>
+</div>
 <script src="chord-engine.js"></script>
 <script src="audio-midi.js"></script>
 <script src="voicings.js"></script>

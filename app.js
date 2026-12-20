@@ -2,7 +2,7 @@
 'use strict';
 var E=window.MonichordEngine,I=window.MonichordInput,V=window.MonichordVoicings,S=window.MonichordSongs;
 var SKEY='midiking_settings_v1',LEGACY_SKEY='monichord_settings_v1';
-var DEF={inputPriority:'auto',midiDeviceId:'all',midiChannel:0,velocityFloor:10,sustainPedal:true,midiReleaseMs:120,micDeviceId:'',micGain:1,noiseGateDb:-52,fftSize:8192,vocabulary:'advanced',enharmonic:'auto',melodyFilter:'balanced',smoothingMs:85,hysteresis:.12,bassWeight:1,refPitch:440,transpose:0,allowRootless:true,theme:'dark',diagramMode:'piano',diagramLabels:'notes',guitarOrientation:'auto',guitarTuning:'standard',leftHanded:false,matchChime:true,keyClickAudio:true,matchMode:'smart',holdMs:110,ignoreSlash:false,loopSong:false};
+var DEF={autoFullscreen:true,inputPriority:'auto',midiDeviceId:'all',midiChannel:0,velocityFloor:10,sustainPedal:true,midiReleaseMs:120,micDeviceId:'',micGain:1,noiseGateDb:-52,fftSize:8192,vocabulary:'advanced',enharmonic:'auto',melodyFilter:'balanced',smoothingMs:85,hysteresis:.12,bassWeight:1,refPitch:440,transpose:0,allowRootless:true,theme:'dark',diagramMode:'piano',diagramLabels:'notes',guitarOrientation:'auto',guitarTuning:'standard',leftHanded:false,matchChime:true,keyClickAudio:true,matchMode:'smart',holdMs:110,ignoreSlash:false,loopSong:false};
 function loadSet(){try{var r=localStorage.getItem(SKEY)||localStorage.getItem(LEGACY_SKEY);return r?Object.assign({},DEF,JSON.parse(r)):Object.assign({},DEF);}catch(e){return Object.assign({},DEF);}}
 function saveSet(s){try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}}
 function $(id){return document.getElementById(id);}
@@ -54,7 +54,7 @@ function syncUI(){
   $('setGuitarOrientation').value=s.guitarOrientation;$('setGuitarTuning').value=s.guitarTuning;$('setLeftHanded').checked=Boolean(s.leftHanded);
   $('setMatchChime').checked=Boolean(s.matchChime);$('setKeyClickAudio').checked=Boolean(s.keyClickAudio);
   $('setMatchMode').value=s.matchMode;$('setHoldMs').value=s.holdMs;$('valHoldMs').textContent=s.holdMs+' ms';
-  $('setIgnoreSlash').checked=Boolean(s.ignoreSlash);$('setLoopSong').checked=Boolean(s.loopSong);
+  $('setIgnoreSlash').checked=Boolean(s.ignoreSlash);$('setLoopSong').checked=Boolean(s.loopSong);$('setAutoFullscreen').checked=Boolean(s.autoFullscreen);
   document.querySelectorAll('.seg-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-diagram')===s.diagramMode);});
   $('pianoDiagramBox').classList.toggle('hidden',s.diagramMode!=='piano'&&s.diagramMode!=='both');
   $('guitarDiagramBox').classList.toggle('hidden',s.diagramMode!=='guitar'&&s.diagramMode!=='both');
@@ -462,7 +462,7 @@ bindSet('setBassWeight','bassWeight',false,true);bindSet('setRefPitch','refPitch
 bindSet('setRootless','allowRootless',true);bindSet('setTheme','theme');bindSet('setDiagramLabels','diagramLabels');
 bindSet('setGuitarOrientation','guitarOrientation');bindSet('setGuitarTuning','guitarTuning');bindSet('setLeftHanded','leftHanded',true);
 bindSet('setMatchChime','matchChime',true);bindSet('setKeyClickAudio','keyClickAudio',true);bindSet('setMatchMode','matchMode');
-bindSet('setHoldMs','holdMs',false,true);bindSet('setIgnoreSlash','ignoreSlash',true);bindSet('setLoopSong','loopSong',true);
+bindSet('setHoldMs','holdMs',false,true);bindSet('setIgnoreSlash','ignoreSlash',true);bindSet('setLoopSong','loopSong',true);bindSet('setAutoFullscreen','autoFullscreen',true);
 
 window.addEventListener('resize',function(){st.lastDiagSig='';renderAll();});
 window.addEventListener('keydown',function(e){
@@ -515,8 +515,119 @@ window.addEventListener('keyup',function(e){
   }
 });
 
+// --- PWA Install, Auto-Update & Smart Auto-Fullscreen ---
+var deferredInstallPrompt=null,swReg=null,swRefreshing=false,pendingUpdateReload=false;
+var fsEnteredOnce=false,fsUserExited=false;
+
+function isStandaloneApp(){
+  return (window.matchMedia&&window.matchMedia('(display-mode: fullscreen)').matches)
+    ||(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)
+    ||Boolean(window.navigator.standalone);
+}
+function isFullscreenNow(){
+  return Boolean(document.fullscreenElement||document.webkitFullscreenElement);
+}
+function tryAutoFullscreen(){
+  if(!st.settings.autoFullscreen||isStandaloneApp()||isFullscreenNow()||fsUserExited)return;
+  var el=document.documentElement;
+  var fn=el.requestFullscreen||el.webkitRequestFullscreen;
+  if(!fn)return;
+  try{
+    var res=fn.call(el,{navigationUI:'hide'});
+    if(res&&res.then)res.then(function(){fsEnteredOnce=true;}).catch(function(){});
+    else fsEnteredOnce=true;
+  }catch(e){}
+}
+document.addEventListener('fullscreenchange',function(){
+  if(isFullscreenNow())fsEnteredOnce=true;
+  else if(fsEnteredOnce)fsUserExited=true;
+});
+document.addEventListener('webkitfullscreenchange',function(){
+  if(isFullscreenNow())fsEnteredOnce=true;
+  else if(fsEnteredOnce)fsUserExited=true;
+});
+window.addEventListener('pointerdown',tryAutoFullscreen,{passive:true});
+window.addEventListener('keydown',function(e){if(e.key!=='Escape')tryAutoFullscreen();},{passive:true});
+
+function updateInstallUI(){
+  var show=Boolean(deferredInstallPrompt)&&!isStandaloneApp();
+  $('installAppBtn').classList.toggle('hidden',!show);
+  $('settingsInstallBtn').classList.toggle('hidden',!show);
+  $('appPwaStatus').textContent=isStandaloneApp()?'Installed (App)':(show?'Ready to install':(navigator.serviceWorker?'Web / Offline ready':'Browser mode'));
+}
+window.addEventListener('beforeinstallprompt',function(e){
+  e.preventDefault();deferredInstallPrompt=e;updateInstallUI();
+});
+window.addEventListener('appinstalled',function(){
+  deferredInstallPrompt=null;updateInstallUI();
+});
+function triggerInstall(){
+  if(!deferredInstallPrompt)return;
+  deferredInstallPrompt.prompt();
+  deferredInstallPrompt.userChoice.finally(function(){deferredInstallPrompt=null;updateInstallUI();});
+}
+$('installAppBtn').onclick=triggerInstall;
+$('settingsInstallBtn').onclick=triggerInstall;
+
+function isBusyRecordingOrExporting(){
+  return Boolean(roll&&(roll.recording||roll.exporting));
+}
+function showUpdateToast(text,showBtn){
+  $('appUpdateText').textContent=text;
+  $('appUpdateReloadBtn').classList.toggle('hidden',!showBtn);
+  $('appUpdateToast').classList.remove('hidden');
+}
+function safeAutoReload(){
+  if(swRefreshing)return;
+  if(isBusyRecordingOrExporting()){
+    pendingUpdateReload=true;
+    showUpdateToast('Update ready — finishes after export/rec',true);
+    return;
+  }
+  swRefreshing=true;
+  showUpdateToast('Updating MIDI King...',false);
+  setTimeout(function(){window.location.reload();},320);
+}
+$('appUpdateReloadBtn').onclick=function(){
+  if(swReg&&swReg.waiting)swReg.waiting.postMessage({type:'SKIP_WAITING'});
+  else window.location.reload();
+};
+function initServiceWorker(){
+  if(!('serviceWorker' in navigator)||!/^https?:/.test(location.protocol)){updateInstallUI();return;}
+  navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
+    swReg=reg;updateInstallUI();
+    function watchWorker(w){
+      if(!w)return;
+      w.addEventListener('statechange',function(){
+        if(w.state==='installed'&&navigator.serviceWorker.controller){
+          // Auto-activate new version seamlessly
+          w.postMessage({type:'SKIP_WAITING'});
+        }
+      });
+    }
+    if(reg.waiting)reg.waiting.postMessage({type:'SKIP_WAITING'});
+    watchWorker(reg.installing);
+    reg.addEventListener('updatefound',function(){watchWorker(reg.installing);});
+    // Periodic & focus auto-update checks
+    setInterval(function(){reg.update().catch(function(){});},10*60*1000);
+    document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){});});
+    window.addEventListener('online',function(){reg.update().catch(function(){});});
+  }).catch(function(){updateInstallUI();});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){safeAutoReload();});
+}
+$('checkUpdateBtn').onclick=function(){
+  var btn=this;btn.textContent='Checking...';
+  if(!swReg){btn.textContent='Offline/Local';setTimeout(function(){btn.textContent='Check Update';},1500);return;}
+  swReg.update().then(function(){
+    btn.textContent=swReg.installing||swReg.waiting?'Updating...':'Up to date';
+    setTimeout(function(){btn.textContent='Check Update';},2000);
+  }).catch(function(){btn.textContent='Check Update';});
+};
+
 syncKaraokeUI();
 syncUI();
+updateInstallUI();
+initServiceWorker();
 inp.initMIDI();
 inp.listMics();
 requestAnimationFrame(loop);
