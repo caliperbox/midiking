@@ -594,6 +594,7 @@ $('appUpdateReloadBtn').onclick=function(){
 };
 function initServiceWorker(){
   if(!('serviceWorker' in navigator)||!/^https?:/.test(location.protocol)){updateInstallUI();return;}
+  var hadController=Boolean(navigator.serviceWorker.controller);
   navigator.serviceWorker.register('./sw.js',{updateViaCache:'none'}).then(function(reg){
     swReg=reg;updateInstallUI();
     function watchWorker(w){
@@ -613,7 +614,7 @@ function initServiceWorker(){
     document.addEventListener('visibilitychange',function(){if(!document.hidden)reg.update().catch(function(){});});
     window.addEventListener('online',function(){reg.update().catch(function(){});});
   }).catch(function(){updateInstallUI();});
-  navigator.serviceWorker.addEventListener('controllerchange',function(){safeAutoReload();});
+  navigator.serviceWorker.addEventListener('controllerchange',function(){if(!hadController){hadController=true;return;}safeAutoReload();});
 }
 $('checkUpdateBtn').onclick=function(){
   var btn=this;btn.textContent='Checking...';
