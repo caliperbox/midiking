@@ -180,6 +180,7 @@ MidiRollController.prototype.getTake=function(){
 MidiRollController.prototype.onMidi=function(ev){
   var now=ev.t||performance.now();
   if(ev.type==='on'){
+    if(this.liveHeld[ev.note]){this.liveHeld[ev.note].endMs=now;this.liveHist.push(this.liveHeld[ev.note]);if(this.liveHist.length>400)this.liveHist.shift();}
     var bar={note:ev.note,vel:ev.vel,startMs:now,endMs:null};
     this.liveHeld[ev.note]=bar;
     this.keyPress[ev.note]=1;
@@ -386,7 +387,7 @@ MidiRollController.prototype.renderFrame=function(c,w,h,opts){
     for(i=0;i<opts.pedals.length;i++){
       var pd=opts.pedals[i],py1,py2;
       if(dir==='falling'){py2=kbY-(pd.start-opts.time)*pxPerMs;py1=kbY-(pd.end-opts.time)*pxPerMs;}
-      else{py1=kbY-(opts.time-pd.end)*pxPerMs;py2=kbY-(opts.time-pd.start)*pxPerMs;}
+      else{py1=kbY-(opts.time-pd.start)*pxPerMs;py2=kbY-(opts.time-pd.end)*pxPerMs;}
       if(py2<0||py1>kbY)continue;
       c.globalAlpha=.06;c.fillRect(0,Math.max(0,py1),w,Math.min(kbY,py2)-Math.max(0,py1));
     }
@@ -398,7 +399,8 @@ MidiRollController.prototype.renderFrame=function(c,w,h,opts){
     var b=opts.bars[i],k=lay.map[b.note];if(!k)continue;
     var yTop,yBot;
     if(dir==='falling'){yBot=kbY-(b.start-opts.time)*pxPerMs;yTop=kbY-(b.end-opts.time)*pxPerMs;}
-    else{yBot=kbY-(opts.time-b.start)*pxPerMs;yTop=kbY-(opts.time-b.end)*pxPerMs;}
+    else{yTop=kbY-(opts.time-b.start)*pxPerMs;yBot=kbY-(opts.time-b.end)*pxPerMs;}
+    if(yTop>yBot){var tmpY=yTop;yTop=yBot;yBot=tmpY;}
     if(yBot<0||yTop>kbY)continue;
     var drawTop=Math.max(-20,yTop),drawBot=Math.min(kbY+2,yBot),bh=Math.max(4,drawBot-drawTop);
     var bx=k.x+pad,bw=Math.max(3,k.w-pad*2),rad=Math.min(6,bw*.35,bh*.45);
@@ -526,6 +528,10 @@ MidiRollController.prototype.tick=function(now){
     var held=activeNotes.indexOf(km)!==-1;
     this.keyPress[km]=held?Math.max(.85,this.keyPress[km]||0):Math.max(0,(this.keyPress[km]||0)-dt*6.5);
     this.keyGlow[km]=held?Math.max(.75,this.keyGlow[km]||0):Math.max(0,(this.keyGlow[km]||0)-dt*2.4);
+    if(held&&this.vfx.particles!=='clean'&&this.vfx.particles!=='rings'&&this.vfx.glow>15&&this.particles.length<400&&Math.random()<.22){
+      var hLay=this.layoutKeys(w,h),hKey=hLay.map[km];
+      if(hKey){var hCol=this.noteColor(this.keyGlow[km]||.6);this.particles.push({type:this.vfx.particles==='dust'?'dust':'sparks',x:hKey.x+Math.random()*hKey.w,y:hLay.kbY-2,vx:(Math.random()-.5)*42,vy:-(55+Math.random()*95),sz:1.3+Math.random()*1.6,life:.75,decay:1.4,color:Math.random()<.3?'#ffffff':hCol.top});}
+    }
   }
   this.updateParticles(this.particles,dt);
 
