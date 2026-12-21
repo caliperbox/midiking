@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'midiking-app-v4';
+const CACHE_NAME = 'midiking-app-v5';
 const CORE_ASSETS = [
   './',
   './styles.css',

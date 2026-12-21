@@ -117,7 +117,7 @@ Sfx.prototype.hit=function(heavy){
 };
 Sfx.prototype.crit=function(){
   var c=this.ensure();if(!c)return;
-  var now=c.currentTime,[523.25,659.25,783.99,1046.5].forEach(function(f,i){
+  var now=c.currentTime;[523.25,659.25,783.99,1046.5].forEach(function(f,i){
     var o=c.createOscillator(),gn=c.createGain();o.type='sine';o.frequency.value=f;
     gn.gain.setValueAtTime(.0001,now+i*.028);gn.gain.linearRampToValueAtTime(.09,now+i*.028+.01);gn.gain.exponentialRampToValueAtTime(.0001,now+i*.028+.32);
     o.connect(gn);gn.connect(c.destination);o.start(now+i*.028);o.stop(now+i*.028+.35);
@@ -133,7 +133,7 @@ Sfx.prototype.wrong=function(){
 };
 Sfx.prototype.victory=function(){
   var c=this.ensure();if(!c)return;
-  var now=c.currentTime,[261.63,329.63,392.00,493.88,587.33,783.99].forEach(function(f,i){
+  var now=c.currentTime;[261.63,329.63,392.00,493.88,587.33,783.99].forEach(function(f,i){
     var o=c.createOscillator(),gn=c.createGain();o.type=i>2?'triangle':'sawtooth';o.frequency.value=f;
     var fl=c.createBiquadFilter();fl.type='lowpass';fl.frequency.value=2200;
     var st=now+i*.085;gn.gain.setValueAtTime(.0001,st);gn.gain.linearRampToValueAtTime(.11,st+.02);gn.gain.exponentialRampToValueAtTime(.0001,st+.85);
