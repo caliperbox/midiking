@@ -314,7 +314,7 @@ function ExerciseController(input,getSettings){
   // Boss state
   this.bossHp=100;this.bossGhostHp=100;this.bossMaxHp=100;this.bossFlash=0;this.bossRecoil=0;this.bossCharge=0;this.bossDead=false;
   this.playerHp=100;this.playerMaxHp=100;this.playerFlash=0;this.bossXRatio=.5;this.bossMovePhase=0;this.warnedCharge=false;
-  this.attackTimer=0;this.attackInterval=9.5;this.qte=null;this.dodge=null;this.chordsSinceSpecial=0;this.dodgeCooldown=6;this.parries=0;this.evades=0;
+  this.attackTimer=0;this.attackInterval=9.5;this.qte=null;this.dodge=null;this.chordsSinceSpecial=0;this.dodgeCooldown=6;this.parryCooldown=9;this.bossAnim=null;this.parries=0;this.evades=0;
   // VFX state
   this.missiles=[];this.particles=[];this.popups=[];this.rings=[];this.shards=[];this.beams=[];this.smoke=[];this.bursts=[];this.victorySeq=[];
   this.shake=0;this.trauma=0;this.hitstop=0;this.reticle=0;this.edgeFlash=0;this.hpPop=0;this.chordBlast=0;this.chromaSplit=0;this.lastChordLabel='';this.keyPress={};this.keyGlow={};this.lastFrame=performance.now();
@@ -400,7 +400,7 @@ ExerciseController.prototype.syncSetupUI=function(){
   $('exSfxBtn').textContent=this.cfg.sfx?'SFX ON':'SFX OFF';
   $('exBossThreatWrap').classList.toggle('hidden',this.cfg.mode!=='game');
   var th=this.cfg.bossThreat||'static';
-  var descMap={static:'No attacks — focus on chords & voicings',striker:'Boss attacks if you take too long to find a chord',parry:'Adds easier chord QTE (1–2 lvls lower) to parry & counter',frenzy:'Moving boss, Parry QTE, Dodge waves & Enrage phase'};
+  var descMap={static:'No attacks — focus on chords & voicings',striker:'Boss attacks if you take too long to find a chord',parry:'Random easier-chord Parry QTEs (1–2 lvls lower) + timeout attack',frenzy:'Moving boss, Parry QTE, Dodge waves & Enrage phase'};
   $('exThreatDesc').textContent=descMap[th]||descMap.static;
   document.querySelectorAll('.ex-threat-btn').forEach(function(el){el.classList.toggle('active',el.getAttribute('data-threat')===th);});
   $('exLaunchBtn').textContent=this.cfg.mode==='game'?('Fight '+TIERS[this.cfg.difficulty-1].boss):'Start Exercise';
@@ -439,7 +439,7 @@ ExerciseController.prototype.startSession=function(){
   this.bossFlash=0;this.bossRecoil=0;this.bossCharge=0;this.bossDead=false;this.shake=0;this.trauma=0;this.hitstop=0;this.reticle=0;this.edgeFlash=0;this.hpPop=0;this.chordBlast=0;this.chromaSplit=0;
   this.playerHp=100;this.playerMaxHp=100;this.playerFlash=0;this.bossXRatio=.5;this.bossMovePhase=0;this.warnedCharge=false;
   this.attackTimer=0;this.attackInterval=Math.max(6.2,10.5-(this.cfg.bossThreat==='frenzy'?2.2:0)+Math.max(0,(this.cfg.difficulty-2)*.7));
-  this.qte=null;this.dodge=null;this.chordsSinceSpecial=0;this.dodgeCooldown=5.5;this.parries=0;this.evades=0;
+  this.qte=null;this.dodge=null;this.chordsSinceSpecial=0;this.dodgeCooldown=6.5;this.parryCooldown=7.5+Math.random()*6.5;this.bossAnim=null;this.parries=0;this.evades=0;
   this.$('exEndKicker').textContent='VICTORY';this.$('exEndKicker').style.color='var(--ok)';this.$('exWinOverlay').querySelector('.ex-win-card').classList.remove('is-defeat');
   this.phase=this.cfg.mode==='game'?'game':'normal';
 
@@ -557,6 +557,12 @@ ExerciseController.prototype.getBossXY=function(w,h){
   var lay=this.layoutKeys(w,h);
   return{x:w*this.bossXRatio,y:Math.max(106,lay.kbY*.34)};
 };
+ExerciseController.prototype.startBossAttackAnim=function(kind,amt,label,w,h,side){
+  if(this.bossDead||this.phase!=='game')return;
+  this.bossAnim={kind:kind||'beam',t:0,windup:.36,strike:.26,dur:.88,amt:amt,label:label||'',dealt:false,side:side||null};
+  this.sfx.bossWarn();
+  this.trauma=Math.min(1,this.trauma+.16);
+};
 ExerciseController.prototype.damagePlayer=function(amt,label,w,h){
   if(this.bossDead||this.phase!=='game')return;
   this.playerHp=Math.max(0,this.playerHp-amt);
@@ -579,7 +585,7 @@ ExerciseController.prototype.spawnParryQTE=function(){
   var qGen=new ProgressionGen(qLvl,'diatonic');
   var ch=qGen.next();
   var enraged=(this.bossHp/this.bossMaxHp)<.35;
-  var dur=enraged?3.6:(this.cfg.bossThreat==='frenzy'?4.2:4.8);
+  var dur=enraged?1.8:(this.cfg.bossThreat==='frenzy'?2.2:2.6);
   this.qte={chord:ch,lvl:qLvl,time:0,dur:dur};
   this.sfx.parryOpen();
 };
@@ -607,7 +613,7 @@ ExerciseController.prototype.resolveParry=function(success,w,h,notes){
     this.onMissileImpact({tx:bPos.x,ty:bPos.y,dmg:pDmg,crit:true,finisher:true,color:'#ffffff',glowColor:'#ffd08a',note:notes&&notes[0]?notes[0]:72},w,h);
     this.attackTimer=0;this.warnedCharge=false;
   }else{
-    this.streak=0;this.damagePlayer(24,'PARRY MISS',w,h);
+    this.streak=0;this.startBossAttackAnim('slam',24,'PARRY MISS',w,h);
   }
 };
 ExerciseController.prototype.onMissileImpact=function(m,w,h){
@@ -646,7 +652,7 @@ ExerciseController.prototype.onMissileImpact=function(m,w,h){
 
 ExerciseController.prototype.triggerVictory=function(w,h){
   var s=this,bp=this.getBossXY(w,h),bx=bp.x,by=bp.y,tier=TIERS[this.cfg.difficulty-1];
-  this.bossDead=true;this.phase='win';this.trauma=1.3;this.edgeFlash=1;this.hitstop=.09;
+  this.bossDead=true;this.phase='win';this.bossAnim=null;this.qte=null;this.dodge=null;this.trauma=1.3;this.edgeFlash=1;this.hitstop=.09;
   this.sfx.victory();
   // Staggered multi-stage secondary boss explosions
   var offsets=[[-38,-24,0],[42,-16,130],[-20,30,260],[28,28,390],[0,0,520]];
@@ -821,19 +827,44 @@ ExerciseController.prototype.tick=function(now,detectedChord,rawNotes){
       this.bossMovePhase+=dt*(enraged?1.75:1.05);
       this.bossXRatio=.5+Math.sin(this.bossMovePhase)*.28;
     }else this.bossXRatio+=(.5-this.bossXRatio)*Math.min(1,dt*4);
-    if(this.qte){
+    if(this.bossAnim){
+      this.bossAnim.t+=dt;
+      if(!this.bossAnim.dealt&&this.bossAnim.t>=this.bossAnim.windup){
+        this.bossAnim.dealt=true;
+        var aPos=this.getBossXY(w,h),hitX=this.bossAnim.kind==='wave'?w*(this.bossAnim.side==='left'?.25:.75):aPos.x;
+        this.damagePlayer(this.bossAnim.amt,this.bossAnim.label,w,h);
+        this.rings.push({x:hitX,y:lay.kbY,r:16,vr:380,life:.95,color:'#ff7b72',lw:4,half:true});
+        for(var aw=0;aw<22;aw++){
+          var awa=-Math.PI/2+(Math.random()-.5)*1.8,awv=110+Math.random()*300;
+          this.particles.push({x:hitX+(Math.random()-.5)*60,y:lay.kbY-4,vx:Math.cos(awa)*awv,vy:Math.sin(awa)*awv,sz:2.4+Math.random()*2.6,life:.6+Math.random()*.4,color:Math.random()<.35?'#fff':'#d15347',streak:true});
+        }
+      }
+      if(this.bossAnim.t>=this.bossAnim.dur)this.bossAnim=null;
+    }else if(this.qte){
       this.qte.time+=dt;
       if(this.qte.time>=this.qte.dur)this.resolveParry(false,w,h,[]);
     }else{
+      // 1. Slow-chord timeout attack ALWAYS exists (with full boss attack animation!)
       this.attackTimer+=dt*spdMul;
       var ratio=this.attackTimer/this.attackInterval;
       if(ratio>.72&&!this.warnedCharge){this.warnedCharge=true;this.sfx.bossWarn();}
       if(this.attackTimer>=this.attackInterval){
         this.attackTimer=0;this.warnedCharge=false;
-        if((threat==='parry'||threat==='frenzy')&&Math.random()<.72){this.spawnParryQTE();}
-        else{this.damagePlayer(threat==='frenzy'?18:14,'SLOW',w,h);}
+        this.startBossAttackAnim('beam',threat==='frenzy'?18:14,'SLOW',w,h);
       }
-      if(threat==='frenzy'){
+      // 2. Random Parry QTE (unpredictable, infrequent, but guaranteed to happen!)
+      if((threat==='parry'||threat==='frenzy')&&!this.dodge&&!this.bossAnim){
+        this.parryCooldown-=dt*spdMul;
+        if(this.parryCooldown<=0&&Math.random()<dt*(enraged?.32:.2)){
+          this.spawnParryQTE();
+          this.parryCooldown=(enraged?7:10)+Math.random()*(enraged?6:10);
+          // Pause timeout pressure slightly while Parry QTE is active
+          this.attackTimer=Math.max(0,this.attackTimer-this.attackInterval*.35);
+          this.warnedCharge=false;
+        }
+      }
+      // 3. Dodge hazard wave (Frenzy mode!)
+      if(threat==='frenzy'&&!this.qte&&!this.bossAnim){
         if(this.dodge){
           this.dodge.t+=dt;
           if(!this.dodge.resolved&&combined.length){
@@ -841,8 +872,8 @@ ExerciseController.prototype.tick=function(now,detectedChord,rawNotes){
             this.tryDodgeSide(lastN<midN?'left':'right');
           }
           if(this.dodge.t>=this.dodge.dur){
-            if(!this.dodge.evaded)this.damagePlayer(18,'HIT BY WAVE',w,h);
-            this.dodge=null;this.dodgeCooldown=enraged?5.5:8.2;
+            if(!this.dodge.evaded)this.startBossAttackAnim('wave',18,'HIT BY WAVE',w,h,this.dodge.safe==='right'?'left':'right');
+            this.dodge=null;this.dodgeCooldown=enraged?6:8.8;
           }
         }else{
           this.dodgeCooldown-=dt;
@@ -856,6 +887,14 @@ ExerciseController.prototype.tick=function(now,detectedChord,rawNotes){
     }
   }else this.bossXRatio=.5;
   var bossX=w*this.bossXRatio,bossY=Math.max(106,lay.kbY*.34);
+  var animOffY=0,animScale=1;
+  if(this.bossAnim){
+    var bt=this.bossAnim.t,bwu=this.bossAnim.windup,bst=this.bossAnim.strike;
+    if(bt<bwu){var wp=bt/bwu;animOffY=-Math.sin(wp*Math.PI*.5)*26;animScale=1+wp*.14;}
+    else if(bt<bwu+bst){var sp=(bt-bwu)/bst;animOffY=-26+Math.sin(sp*Math.PI)*78;animScale=1.14-sp*.12;}
+    else{var rp=(bt-bwu-bst)/Math.max(.05,this.bossAnim.dur-bwu-bst);animOffY=(1-rp)*8;animScale=1;}
+  }
+  bossY+=animOffY;
   var bg=c.createLinearGradient(0,0,0,lay.kbY);bg.addColorStop(0,'#0b0a08');bg.addColorStop(1,'#181511');
   c.fillStyle=bg;c.fillRect(-30,-30,w+60,h+60);
   // Subtle perspective studio grid
@@ -921,7 +960,36 @@ ExerciseController.prototype.tick=function(now,detectedChord,rawNotes){
       c.save();c.globalAlpha=.28;c.translate(-this.chromaSplit,0);this.drawBoss(c,bossX,bossY,this.cfg.difficulty,hpR,now/1000);c.restore();
       c.save();c.globalAlpha=.22;c.translate(this.chromaSplit,0);this.drawBoss(c,bossX,bossY,this.cfg.difficulty,hpR,now/1000);c.restore();
     }
-    this.drawBoss(c,bossX,bossY,this.cfg.difficulty,hpR,now/1000);
+    c.save();c.translate(bossX,bossY);c.scale(animScale,animScale);this.drawBoss(c,0,0,this.cfg.difficulty,hpR,now/1000);c.restore();
+    if(this.bossAnim){
+      var ab=this.bossAnim,abT=ab.t,abW=ab.windup,abS=ab.strike;
+      if(abT<abW){
+        var wPct=abT/abW,orbR=14+wPct*34;
+        c.save();c.globalCompositeOperation='lighter';
+        var ogr=c.createRadialGradient(bossX,bossY+18,2,bossX,bossY+18,orbR*2);
+        ogr.addColorStop(0,'#ffffff');ogr.addColorStop(.38,'#ff7b72');ogr.addColorStop(1,'rgba(209,83,71,0)');
+        c.fillStyle=ogr;c.beginPath();c.arc(bossX,bossY+18,orbR*2,0,Math.PI*2);c.fill();
+        c.strokeStyle='#ff9b92';c.lineWidth=2.2;c.beginPath();c.arc(bossX,bossY+18,orbR+(1-wPct)*26,0,Math.PI*2);c.stroke();
+        c.restore();
+      }else if(abT<abW+abS+.16){
+        var fade=abT<abW+abS?1:Math.max(0,1-(abT-abW-abS)/.16);
+        c.save();c.globalCompositeOperation='lighter';c.globalAlpha=fade;
+        if(ab.kind==='wave'){
+          var wx=ab.side==='left'?0:w*.5;
+          var wg=c.createLinearGradient(0,0,0,lay.kbY);wg.addColorStop(0,'rgba(255,110,96,.85)');wg.addColorStop(1,'rgba(255,255,255,.95)');
+          c.fillStyle=wg;c.fillRect(wx,0,w*.5,lay.kbY);
+        }else{
+          var beamW=(ab.kind==='slam'?96:64)*fade+16;
+          var bmg=c.createLinearGradient(bossX-beamW,0,bossX+beamW,0);
+          bmg.addColorStop(0,'rgba(209,83,71,0)');bmg.addColorStop(.28,'rgba(209,83,71,.9)');bmg.addColorStop(.5,'rgba(255,244,230,1)');bmg.addColorStop(.72,'rgba(209,83,71,.9)');bmg.addColorStop(1,'rgba(209,83,71,0)');
+          c.fillStyle=bmg;c.fillRect(bossX-beamW,bossY,beamW*2,lay.kbY-bossY);
+          // Horizontal splash flare along the keyboard strike line
+          var flg=c.createLinearGradient(0,lay.kbY-16,0,lay.kbY+6);flg.addColorStop(0,'rgba(209,83,71,0)');flg.addColorStop(1,'rgba(255,120,104,.85)');
+          c.fillStyle=flg;c.fillRect(0,lay.kbY-16,w,22);
+        }
+        c.restore();
+      }
+    }
     if(this.reticle>.04){
       var rr=58+this.cfg.difficulty*4+(1-this.reticle)*28;
       c.save();c.translate(bossX,bossY);c.rotate(now*.004);c.globalAlpha=this.reticle*.78;c.strokeStyle='#ffd08a';c.lineWidth=1.8;
