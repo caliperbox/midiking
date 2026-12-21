@@ -3,7 +3,7 @@
 var E=window.MonichordEngine,I=window.MonichordInput,V=window.MonichordVoicings,S=window.MonichordSongs;
 var SKEY='midiking_settings_v1',LEGACY_SKEY='monichord_settings_v1';
 var DEF={autoFullscreen:true,inputPriority:'auto',midiDeviceId:'all',midiChannel:0,velocityFloor:10,sustainPedal:true,midiReleaseMs:120,micDeviceId:'',micGain:1,noiseGateDb:-52,fftSize:8192,vocabulary:'advanced',enharmonic:'auto',melodyFilter:'balanced',smoothingMs:85,hysteresis:.12,bassWeight:1,refPitch:440,transpose:0,allowRootless:true,theme:'dark',diagramMode:'piano',diagramLabels:'notes',guitarOrientation:'auto',guitarTuning:'standard',leftHanded:false,matchChime:true,keyClickAudio:true,matchMode:'smart',holdMs:110,ignoreSlash:false,loopSong:false};
-function loadSet(){try{var r=localStorage.getItem(SKEY)||localStorage.getItem(LEGACY_SKEY);return r?Object.assign({},DEF,JSON.parse(r)):Object.assign({},DEF);}catch(e){return Object.assign({},DEF);}}
+function loadSet(){try{var r=localStorage.getItem(SKEY)||localStorage.getItem(LEGACY_SKEY);var o=r?Object.assign({},DEF,JSON.parse(r)):Object.assign({},DEF);if(!o.diagramMode)o.diagramMode='piano';return o;}catch(e){return Object.assign({},DEF);}}
 function saveSet(s){try{localStorage.setItem(SKEY,JSON.stringify(s));}catch(e){}}
 function $(id){return document.getElementById(id);}
 function esc(s){return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');}
@@ -56,7 +56,7 @@ function syncUI(){
   $('setMatchChime').checked=Boolean(s.matchChime);$('setKeyClickAudio').checked=Boolean(s.keyClickAudio);
   $('setMatchMode').value=s.matchMode;$('setHoldMs').value=s.holdMs;$('valHoldMs').textContent=s.holdMs+' ms';
   $('setIgnoreSlash').checked=Boolean(s.ignoreSlash);$('setLoopSong').checked=Boolean(s.loopSong);$('setAutoFullscreen').checked=Boolean(s.autoFullscreen);
-  document.querySelectorAll('.seg-btn').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-diagram')===s.diagramMode);});
+  document.querySelectorAll('.seg-btn[data-diagram]').forEach(function(b){b.classList.toggle('active',b.getAttribute('data-diagram')===s.diagramMode);});
   $('pianoDiagramBox').classList.toggle('hidden',s.diagramMode!=='piano'&&s.diagramMode!=='both');
   $('guitarDiagramBox').classList.toggle('hidden',s.diagramMode!=='guitar'&&s.diagramMode!=='both');
   $('diagramOffPlaceholder').classList.toggle('hidden',s.diagramMode!=='off');
@@ -445,7 +445,7 @@ $('prevChordBtn').onclick=function(){if(st.songIdx>0){st.songIdx--;st.complete=f
 $('nextChordBtn').onclick=function(){if(isKaraoke()){triggerKaraokeTap(null);return;}var evs=st.parsed?st.parsed.events:[];if(st.songIdx+1<evs.length){st.songIdx++;st.gvIdx=0;st.lastDiagSig='';renderAll();}else if(evs.length){st.songIdx=evs.length;st.complete=true;renderAll();}};
 $('restartSongBtn').onclick=$('completeReplayBtn').onclick=restartSong;
 $('completeUpKeyBtn').onclick=function(){st.songTr++;restartSong();};
-document.querySelectorAll('.seg-btn').forEach(function(b){b.onclick=function(){st.settings.diagramMode=b.getAttribute('data-diagram');saveSet(st.settings);syncUI();};});
+document.querySelectorAll('.seg-btn[data-diagram]').forEach(function(b){b.onclick=function(){st.settings.diagramMode=b.getAttribute('data-diagram');saveSet(st.settings);syncUI();};});
 $('voicingCycleBtn').onclick=function(){if(st.gvCount>1){st.gvIdx=(st.gvIdx+1)%st.gvCount;st.lastDiagSig='';renderAll();}};
 $('clearManualBtn').onclick=function(){inp.clearManualNotes();det.reset();st.liveChord=null;st.lastDiagSig='';renderAll();};
 $('diagramLegendBtn').onclick=function(){var ord=['notes','intervals','both','none'];st.settings.diagramLabels=ord[(ord.indexOf(st.settings.diagramLabels)+1)%ord.length];saveSet(st.settings);syncUI();};

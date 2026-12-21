@@ -224,6 +224,19 @@
 
         <div id="exTierGrid" class="ex-tier-grid"></div>
 
+        <div id="exBossThreatWrap" class="ex-threat-wrap">
+          <div class="ex-threat-head">
+            <span class="readout-kicker mono">BOSS BEHAVIOR</span>
+            <span id="exThreatDesc" class="mono muted-readout">No attacks — focus on chords &amp; voicings</span>
+          </div>
+          <div id="exThreatSeg" class="ex-threat-seg" role="group" aria-label="Bossfight threat level">
+            <button type="button" class="ex-threat-btn active" data-threat="static">Static</button>
+            <button type="button" class="ex-threat-btn" data-threat="striker">Striker</button>
+            <button type="button" class="ex-threat-btn" data-threat="parry">Parry QTE</button>
+            <button type="button" class="ex-threat-btn" data-threat="frenzy">Frenzy</button>
+          </div>
+        </div>
+
         <div class="ex-setup-footer">
           <div class="karaoke-field">
             <label for="exProgSel">Progression</label>
@@ -260,7 +273,7 @@
           <canvas id="exGameCanvas" class="ex-game-canvas"></canvas>
           <div id="exWinOverlay" class="ex-win-overlay hidden">
             <div class="ex-win-card">
-              <span class="readout-kicker mono" style="color:var(--ok)">VICTORY</span>
+              <span id="exEndKicker" class="readout-kicker mono" style="color:var(--ok)">VICTORY</span>
               <h2 id="exWinTitle">BOSS DEFEATED</h2>
               <p id="exWinStats" class="mono muted-readout"></p>
               <div class="complete-actions">
