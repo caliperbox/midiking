@@ -1,5 +1,5 @@
 'use strict';
-const CACHE_NAME = 'midiking-app-v3';
+const CACHE_NAME = 'midiking-app-v4';
 const CORE_ASSETS = [
   './',
   './styles.css',
@@ -9,6 +9,7 @@ const CORE_ASSETS = [
   './chordpro.js',
   './karaoke-synth.js',
   './midi-roll.js',
+  './exercise.js',
   './app.js',
   './manifest.webmanifest',
   './icon.svg',

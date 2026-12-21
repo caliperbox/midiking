@@ -27,6 +27,7 @@
       <button id="modeMonitorBtn" class="mode-tab active" role="tab" aria-selected="true" type="button">Monitor</button>
       <button id="modePracticeBtn" class="mode-tab" role="tab" aria-selected="false" type="button">ChordPro</button>
       <button id="modeRollBtn" class="mode-tab mode-tab-locked" role="tab" aria-selected="false" aria-disabled="true" disabled type="button" title="Connect a MIDI device to unlock MIDI Roll">MIDI Roll</button>
+      <button id="modeExerciseBtn" class="mode-tab" role="tab" aria-selected="false" type="button">Exercise</button>
     </nav>
     <div class="topbar-actions">
       <button id="complexityToggleBtn" class="hw-btn hw-btn-compact" type="button" title="Toggle Base / Advanced chords (V)">
@@ -206,6 +207,92 @@
         <div id="diagramOffPlaceholder" class="diagram-off hidden mono">DIAGRAMS HIDDEN</div>
       </div>
     </section>
+    <!-- Exercise Mode Workspace (Normal + Bossfight Game) -->
+    <section class="ex-stage hidden" id="exStage" aria-label="Chord Exercise &amp; Bossfight">
+      <!-- Setup Lobby -->
+      <div id="exSetupView" class="ex-setup">
+        <div class="ex-setup-head">
+          <div>
+            <div class="readout-kicker mono">HARMONIC TRAINING</div>
+            <h1 class="ex-title">Chord Exercise</h1>
+          </div>
+          <div class="diagram-seg">
+            <button id="exStyleNormalBtn" class="seg-btn" type="button">Normal</button>
+            <button id="exStyleGameBtn" class="seg-btn active" type="button">Game Bossfight</button>
+          </div>
+        </div>
+
+        <div id="exTierGrid" class="ex-tier-grid"></div>
+
+        <div class="ex-setup-footer">
+          <div class="karaoke-field">
+            <label for="exProgSel">Progression</label>
+            <select id="exProgSel" class="roll-select">
+              <option value="circle">Circle of Fifths</option>
+              <option value="diatonic">Diatonic Groove</option>
+              <option value="free">All Keys Free</option>
+            </select>
+          </div>
+          <div class="ex-footer-right">
+            <button id="exSfxBtn" class="hw-btn hw-btn-xs hw-btn-active mono" type="button">SFX ON</button>
+            <button id="exLaunchBtn" class="hw-btn hw-btn-accent" type="button">Fight Boss</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Active Exercise / Battle View -->
+      <div id="exPlayView" class="ex-play hidden">
+        <div class="ex-hud-bar">
+          <div class="ex-hud-left">
+            <button id="exBackSetupBtn" class="hw-btn hw-btn-xs mono" type="button">‹ Setup</button>
+            <span id="exHudTier" class="mono muted-readout">LVL 1</span>
+          </div>
+          <div class="ex-hud-right">
+            <button id="exClearKeysBtn" class="hw-btn hw-btn-xs mono hidden" type="button">Clear Keys</button>
+            <button id="exHintBtn" class="hw-btn hw-btn-xs mono" type="button" title="Hear target chord">Audio</button>
+            <button id="exSkipBtn" class="hw-btn hw-btn-xs mono" type="button">Skip</button>
+            <button id="exRestartBtn" class="hw-btn hw-btn-xs mono" type="button">↺</button>
+          </div>
+        </div>
+
+        <!-- Bossfight Game Canvas -->
+        <div id="exGameWrap" class="ex-game-wrap">
+          <canvas id="exGameCanvas" class="ex-game-canvas"></canvas>
+          <div id="exWinOverlay" class="ex-win-overlay hidden">
+            <div class="ex-win-card">
+              <span class="readout-kicker mono" style="color:var(--ok)">VICTORY</span>
+              <h2 id="exWinTitle">BOSS DEFEATED</h2>
+              <p id="exWinStats" class="mono muted-readout"></p>
+              <div class="complete-actions">
+                <button id="exWinNextBtn" class="hw-btn hw-btn-accent" type="button">Next Difficulty</button>
+                <button id="exWinRetryBtn" class="hw-btn" type="button">Replay</button>
+                <button id="exWinSetupBtn" class="hw-btn" type="button">Setup</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Normal Exercise View -->
+        <div id="exNormalWrap" class="ex-normal-wrap hidden">
+          <div class="match-bar-track"><div id="exNormHoldFill" class="match-bar-fill"></div></div>
+          <div class="ex-normal-body">
+            <div class="ex-normal-top mono">
+              <span id="exNormStats">CLEARED 0 · STREAK 0</span>
+              <div id="exNormDiagSeg" class="diagram-seg">
+                <button type="button" class="seg-btn active" data-d="piano">Piano</button>
+                <button type="button" class="seg-btn" data-d="guitar">Guitar</button>
+                <button type="button" class="seg-btn" data-d="off">Off</button>
+              </div>
+            </div>
+            <div class="chord-display" style="margin:6px 0"><span id="exNormRoot" class="chord-root">—</span><span id="exNormQual" class="chord-quality"></span><span id="exNormSlash" class="chord-slash"></span></div>
+            <div class="practice-match-row"><span class="match-you-label mono">PLAYING</span><span id="exNormLive" class="practice-live-chord mono">—</span></div>
+            <div class="ex-norm-next mono"><span class="match-you-label">UPCOMING</span><div id="exNormNext" class="ex-next-list"></div></div>
+            <div id="exNormDiagBox" class="ex-norm-diag"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
     <!-- MIDI Roll Workspace (MIDI-only) -->
     <section class="roll-stage hidden" id="rollStage" aria-label="MIDI Roll visualizer and recorder">
       <div class="roll-canvas-wrap">
@@ -498,6 +585,7 @@
 
 <script src="karaoke-synth.js"></script>
 <script src="midi-roll.js"></script>
+<script src="exercise.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

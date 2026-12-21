@@ -193,7 +193,40 @@ input[type="range"]::-moz-range-thumb{width:14px;height:14px;border-radius:2px;b
   .hint-bar{display:none}
 }
 /* MIDI Roll Studio Workspace */
-.stage.roll-active{grid-template-columns:1fr!important;grid-template-rows:1fr}
+.stage.roll-active,.stage.ex-active{grid-template-columns:1fr!important;grid-template-rows:1fr}
+/* Exercise & Bossfight Mode */
+.ex-stage{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg-panel)}
+.ex-setup{flex:1;display:flex;flex-direction:column;justify-content:center;gap:18px;padding:24px;max-width:980px;width:100%;margin:0 auto}
+.ex-setup-head{display:flex;align-items:flex-end;justify-content:space-between;gap:14px;flex-wrap:wrap}
+.ex-title{margin:2px 0 0;font:700 clamp(24px,4vw,34px)/1.05 var(--font-display);letter-spacing:-.03em}
+.ex-tier-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(195px,1fr));gap:9px}
+.ex-tier-card{text-align:left;display:flex;flex-direction:column;gap:4px;padding:12px 13px;border:1px solid var(--line-strong);border-radius:5px;background:var(--bg-recess);cursor:pointer;transition:border-color 110ms,background 110ms,transform 70ms}
+.ex-tier-card:hover{border-color:var(--text-muted);background:var(--bg-panel-alt)}
+.ex-tier-card:active{transform:translateY(1px)}
+.ex-tier-card.active{border-color:var(--accent);background:var(--accent-dim)}
+.ex-tier-top{display:flex;justify-content:space-between;align-items:center}
+.ex-tier-lvl{font-size:10px;letter-spacing:.12em;color:var(--text-muted)}
+.ex-tier-dot{width:8px;height:8px;border-radius:2px}
+.ex-tier-name{font:600 15px var(--font-display);color:var(--text)}
+.ex-tier-desc{font-size:11px;color:var(--text-soft)}
+.ex-tier-boss{font-size:10px;color:var(--text-muted);margin-top:4px;letter-spacing:.06em}
+.ex-setup-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;padding-top:10px;border-top:1px solid var(--line);flex-wrap:wrap}
+.ex-footer-right{display:flex;gap:8px;align-items:center}
+.ex-play{flex:1;display:flex;flex-direction:column;min-height:0}
+.ex-hud-bar{display:flex;align-items:center;justify-content:space-between;padding:8px 14px;border-bottom:1px solid var(--line);background:var(--bg-panel-alt);gap:8px;flex-wrap:wrap}
+.ex-hud-left,.ex-hud-right{display:flex;align-items:center;gap:6px}
+.ex-game-wrap{position:relative;flex:1 1 auto;min-height:360px;background:#0b0a08;overflow:hidden}
+.ex-game-canvas{display:block;width:100%;height:100%;touch-action:none;cursor:pointer}
+.ex-win-overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,10,8,.76);padding:20px}
+.ex-win-card{background:var(--bg-panel);border:1px solid var(--ok);border-radius:6px;padding:24px 28px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;max-width:460px;animation:chordSnap 220ms cubic-bezier(.22,1,.36,1)}
+.ex-win-card h2{margin:0;font:700 24px var(--font-display);letter-spacing:-.02em}
+.ex-normal-wrap{flex:1;display:flex;flex-direction:column;min-height:0}
+.ex-normal-body{flex:1;display:flex;flex-direction:column;justify-content:center;gap:12px;padding:22px 24px;max-width:860px;width:100%;margin:0 auto}
+.ex-normal-top{display:flex;justify-content:space-between;align-items:center;font-size:11.5px;color:var(--text-muted);flex-wrap:wrap;gap:8px}
+.ex-norm-next{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--text-soft)}
+.ex-next-list{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.ex-norm-diag{margin-top:6px;max-width:620px}
+@media(max-width:720px){.ex-setup{padding:14px}.ex-tier-grid{grid-template-columns:1fr 1fr}.ex-game-wrap{min-height:320px}}
 .roll-stage{display:flex;flex-direction:column;min-height:0;min-width:0;background:var(--bg-chassis)}
 .roll-canvas-wrap{position:relative;flex:1 1 auto;min-height:280px;background:#090908;overflow:hidden;border-bottom:1px solid var(--line)}
 .roll-canvas{display:block;width:100%;height:100%}

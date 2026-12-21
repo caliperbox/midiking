@@ -16,6 +16,7 @@ var ctx=$('chromaCanvas').getContext('2d');
 var det=new E.ChordDetector();
 var inp=new I.InputManager({onSourceChange:renderSignal,onDevicesChange:fillDevices});
 var roll=new window.MIDIKingRoll.MidiRollController(inp);
+var exCtrl=new window.MIDIKingExercise.ExerciseController(inp,function(){return st.settings;});
 var kar=new window.MIDIKingKaraoke.KaraokeSynth(function(){return Number(st.settings.refPitch||440);});
 if(kar.cfg.enabled)st.cpMode='karaoke';
 
@@ -94,13 +95,16 @@ function renderSignal(info){
 
 function setMode(m){
   if(m==='roll'&&!inp.hasMIDI()&&!roll.getTake())return;
-  st.mode=m;var pr=(m==='practice'),rl=(m==='roll'),mo=(m==='monitor');
+  st.mode=m;var pr=(m==='practice'),rl=(m==='roll'),mo=(m==='monitor'),ex=(m==='exercise');
   $('modeMonitorBtn').classList.toggle('active',mo);$('modeMonitorBtn').setAttribute('aria-selected',String(mo));
   $('modePracticeBtn').classList.toggle('active',pr);$('modePracticeBtn').setAttribute('aria-selected',String(pr));
   $('modeRollBtn').classList.toggle('active',rl);$('modeRollBtn').setAttribute('aria-selected',String(rl));
-  $('chordPanel').classList.toggle('hidden',rl);$('diagramPanel').classList.toggle('hidden',rl);
-  $('rollStage').classList.toggle('hidden',!rl);
+  $('modeExerciseBtn').classList.toggle('active',ex);$('modeExerciseBtn').setAttribute('aria-selected',String(ex));
+  $('chordPanel').classList.toggle('hidden',rl||ex);$('diagramPanel').classList.toggle('hidden',rl||ex);
+  $('rollStage').classList.toggle('hidden',!rl);$('exStage').classList.toggle('hidden',!ex);
   document.querySelector('.stage').classList.toggle('roll-active',rl);
+  document.querySelector('.stage').classList.toggle('ex-active',ex);
+  exCtrl.setActive(ex);
   $('practiceHeader').classList.toggle('hidden',!pr);$('practiceTape').classList.toggle('hidden',!pr);
   $('matchBarTrack').classList.toggle('hidden',!pr);$('lyricLineDisplay').classList.toggle('hidden',!pr);
   var karOn=(pr&&st.cpMode==='karaoke');
@@ -111,7 +115,7 @@ function setMode(m){
   st.holdAt=0;st.lastDiagSig='';$('matchBarFill').style.width='0%';
   roll.setActive(rl);updateRollLock();
   if(pr&&st.parsed&&st.songIdx===0)st.startedAt=performance.now();
-  if(!rl)renderAll();
+  if(!rl&&!ex)renderAll();
 }
 
 function flash(cls){
@@ -370,6 +374,7 @@ function loop(now){
     }
   }
   if(st.mode==='roll')roll.tick(now);
+  else if(st.mode==='exercise')exCtrl.tick(now,detected,fr.activeNotes);
   else drawChroma();
   requestAnimationFrame(loop);
 }
@@ -405,6 +410,7 @@ function updateImportPreview(){
 $('modeMonitorBtn').onclick=function(){setMode('monitor');};
 $('modePracticeBtn').onclick=function(){setMode('practice');};
 $('modeRollBtn').onclick=function(){if(inp.hasMIDI()||roll.getTake())setMode('roll');};
+$('modeExerciseBtn').onclick=function(){setMode('exercise');};
 $('complexityToggleBtn').onclick=function(){st.settings.vocabulary=st.settings.vocabulary==='base'?'advanced':'base';saveSet(st.settings);syncUI();};
 $('audioPreviewBtn').onclick=function(){var ch=dispChord();if(!ch)return;if(isKaraoke())playChordKaraoke(ch);else inp.playChord(st.settings.diagramMode==='guitar'&&st.lastGuitarNotes.length?st.lastGuitarNotes:V.buildPianoVoicing(ch),.03);};
 $('inputActionBtn').onclick=function(){if(inp.micActive){inp.stopMic();}else{st.settings.inputPriority=inp.hasMIDI()?'mic':'auto';saveSet(st.settings);syncUI();inp.startMic();}};
@@ -471,6 +477,7 @@ window.addEventListener('keydown',function(e){
   if(k==='1')setMode('monitor');
   else if(k==='2')setMode('practice');
   else if(k==='3'&&inp.hasMIDI())setMode('roll');
+  else if(k==='4')setMode('exercise');
   else if(k===' '&&st.mode==='roll'){e.preventDefault();if(roll.recording)roll.stopRec();else if(roll.mode==='playback')roll.togglePlay();else roll.startRec();}
   else if((k===' '||k==='enter'||k==='arrowdown')&&isKaraoke()){e.preventDefault();if(e.repeat)return;st.karHeldKey=true;document.querySelector('.chord-readout-wrap').classList.add('is-pressed');triggerKaraokeTap(null);}
   else if((k==='s'||k==='escape')&&isKaraoke()){kar.releaseAll(0.12);}
