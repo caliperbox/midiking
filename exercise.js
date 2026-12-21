@@ -6,13 +6,13 @@ var BLK={1:1,3:1,6:1,8:1,10:1};
 
 // Cumulative difficulty tiers: each tier unlocks new qualities while keeping all previous tiers active
 var TIERS=[
-  {lvl:1,name:'Basic',       desc:'Major & Minor',                 boss:'METRONOME-01', hp:650,  accent:'#58b878', quals:['maj','m'],                                        slashProb:0},
-  {lvl:2,name:'Sus & Color', desc:'+ sus2, sus4, dim, aug, 5',     boss:'SUSPENDRA',    hp:900,  accent:'#7bb4d8', quals:['sus2','sus4','dim','aug','5'],                    slashProb:0},
-  {lvl:3,name:'Sevenths',    desc:'+ 7, maj7, m7, dim7, m7b5',     boss:'SEPTIMUS',     hp:1200, accent:'#d8a23c', quals:['7','maj7','m7','dim7','m7b5','7sus4'],            slashProb:0},
-  {lvl:4,name:'Sixths & Add',desc:'+ 6, m6, add9, 6/9, m(maj7)',   boss:'HEXACORE',     hp:1550, accent:'#e8963c', quals:['6','m6','add9','madd9','6/9','mmaj7'],            slashProb:.08},
-  {lvl:5,name:'Ninths & /',  desc:'+ 9, maj9, m9, b9, #9 & Slash', boss:'SLASH-V',      hp:1950, accent:'#e87a2b', quals:['9','maj9','m9','7b9','7#9','9sus4'],              slashProb:.34},
-  {lvl:6,name:'Extended',    desc:'+ 11, m11, 13, maj13, #11',     boss:'OVERDRIVE XIII',hp:2450,accent:'#e05b45', quals:['11','m11','maj11','13','maj13','m13','7#11','maj7#11','7b13'],slashProb:.36},
-  {lvl:7,name:'Altered',     desc:'+ 7alt, 13b9, 9#11, 13#11',     boss:'POLYPHON REX', hp:3100, accent:'#d15347', quals:['7alt','13b9','9#11','13#11','maj9#11','m6/9','13sus4'],slashProb:.42}
+  {lvl:1,name:'Basic',       desc:'Major & Minor',                 boss:'METRONOME-01', hp:1450,  accent:'#58b878', quals:['maj','m'],                                        slashProb:0},
+  {lvl:2,name:'Sus & Color', desc:'+ sus2, sus4, dim, aug, 5',     boss:'SUSPENDRA',    hp:2100,  accent:'#7bb4d8', quals:['sus2','sus4','dim','aug','5'],                    slashProb:0},
+  {lvl:3,name:'Sevenths',    desc:'+ 7, maj7, m7, dim7, m7b5',     boss:'SEPTIMUS',     hp:2800, accent:'#d8a23c', quals:['7','maj7','m7','dim7','m7b5','7sus4'],            slashProb:0},
+  {lvl:4,name:'Sixths & Add',desc:'+ 6, m6, add9, 6/9, m(maj7)',   boss:'HEXACORE',     hp:3600, accent:'#e8963c', quals:['6','m6','add9','madd9','6/9','mmaj7'],            slashProb:.08},
+  {lvl:5,name:'Ninths & /',  desc:'+ 9, maj9, m9, b9, #9 & Slash', boss:'SLASH-V',      hp:4600, accent:'#e87a2b', quals:['9','maj9','m9','7b9','7#9','9sus4'],              slashProb:.34},
+  {lvl:6,name:'Extended',    desc:'+ 11, m11, 13, maj13, #11',     boss:'OVERDRIVE XIII',hp:5800,accent:'#e05b45', quals:['11','m11','maj11','13','maj13','m13','7#11','maj7#11','7b13'],slashProb:.36},
+  {lvl:7,name:'Altered',     desc:'+ 7alt, 13b9, 9#11, 13#11',     boss:'POLYPHON REX', hp:7400, accent:'#d15347', quals:['7alt','13b9','9#11','13#11','maj9#11','m6/9','13sus4'],slashProb:.42}
 ];
 
 function findTmpl(id){
@@ -503,10 +503,12 @@ ExerciseController.prototype.fireBarrage=function(notes,w,h){
   launchNotes.sort(function(a,b){return a-b;});
   if(launchNotes.length>this.bestVoicing)this.bestVoicing=launchNotes.length;
 
-  var count=launchNotes.length,extraNotes=Math.max(0,count-3),tier=TIERS[this.cfg.difficulty-1];
+  var count=launchNotes.length,tier=TIERS[this.cfg.difficulty-1];
   var isRich=(count>=5||this.target.intervals.length>=5||this.target.bass!==null);
-  var comboMul=1+Math.min(.95,this.streak*.09);
-  var perMissile=Math.round((28+extraNotes*7)*(isRich?1.2:1)*comboMul);
+  var comboMul=1+Math.min(.45,this.streak*.045);
+  var extraBonus=Math.round(Math.sqrt(Math.max(0,count-3))*34);
+  var chordBase=Math.round((105+extraBonus)*(isRich?1.12:1)*comboMul);
+  var perMissile=Math.max(12,Math.round(chordBase/(count+(count>=3?.3:0))));
   var totalPlanned=0;
 
   // Immediate tactile confirmation sound + target chord flash blast
@@ -521,7 +523,7 @@ ExerciseController.prototype.fireBarrage=function(notes,w,h){
     var k=lay.map[vis]||{x:w*(.2+.6*(i/Math.max(1,count))),w:20};
     var sx=k.x+k.w*.5,sy=lay.kbY-4;
     var side=(i%2===0?-1:1),fan=Math.min(260,95+Math.abs(sx-bx)*.62)+Math.random()*90;
-    var dmg=isFinisher?Math.round(perMissile*1.45):perMissile;
+    var dmg=isFinisher?Math.round(perMissile*1.3):perMissile;
     totalPlanned+=dmg;
 
     // Vertical muzzle launch pillar shooting off the pressed key!
@@ -606,7 +608,7 @@ ExerciseController.prototype.resolveParry=function(success,w,h,notes){
     this.playerHp=Math.min(this.playerMaxHp,this.playerHp+15);
     this.sfx.parrySuccess();
     this.hitstop=.085;this.trauma=.7;this.edgeFlash=.85;this.bossFlash=1.5;this.bossRecoil=20;
-    var pDmg=Math.round((160+this.cfg.difficulty*38)*(1+Math.min(.6,this.streak*.06)));
+    var pDmg=Math.round((210+this.cfg.difficulty*42)*(1+Math.min(.45,this.streak*.045)));
     this.totalDmg+=pDmg;
     this.popups.push({x:bPos.x,y:bPos.y-42,text:'PARRY COUNTER!',vy:-68,life:1.25,scale:1.55,color:'#ffd08a',sz:24});
     this.beams.push({x:bPos.x,y:h-80,w:32,h:h-80-bPos.y,life:1,color:'#ffd08a'});
